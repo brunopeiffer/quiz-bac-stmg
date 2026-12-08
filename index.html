@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quiz Bac STMG Management</title>
+<style>
+:root{
+  --bleu:#1d4ed8; --vert:#059669; --orange:#d97706; --fond:#f1f5f9; --carte:#ffffff;
+  --texte:#0f172a; --gris:#64748b; --rouge:#dc2626; --or:#f59e0b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--fond);color:var(--texte);min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px 14px 60px}
+header{background:linear-gradient(135deg,var(--bleu),#7c3aed);color:#fff;border-radius:0 0 20px 20px;padding:22px 16px;text-align:center;margin:-16px -14px 18px}
+header h1{font-size:1.45rem;margin-bottom:4px}
+header p{opacity:.85;font-size:.9rem}
+.card{background:var(--carte);border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(15,23,42,.07);margin-bottom:14px}
+h2{font-size:1.05rem;margin-bottom:12px}
+.btn{display:block;width:100%;padding:14px;border:none;border-radius:12px;font-size:1rem;font-weight:600;cursor:pointer;margin-bottom:10px;text-align:left;background:#e2e8f0;color:var(--texte);transition:transform .08s}
+.btn:active{transform:scale(.98)}
+.btn.bleu{background:var(--bleu);color:#fff;text-align:center;font-size:1.1rem}
+.btn.vert{background:var(--vert);color:#fff;text-align:center}
+.btn.rep:hover{background:#dbeafe}
+.btn.correct{background:#dcfce7;color:#166534;font-weight:700}
+.btn.faux{background:#fee2e2;color:#991b1b}
+.btn:disabled{cursor:default}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:3px 9px;border-radius:99px;margin-right:6px}
+.tag.p{background:#dbeafe;color:var(--bleu)}
+.tag.t{background:#d1fae5;color:var(--vert)}
+.tag.warn{background:#fef3c7;color:var(--orange)}
+.prog{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-bottom:14px}
+.prog>div{height:100%;background:linear-gradient(90deg,var(--bleu),var(--vert));width:0%;transition:width .3s}
+.scorebar{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px;font-size:.95rem}
+.streak{color:var(--orange)}
+.qtext{font-size:1.08rem;font-weight:600;line-height:1.45;margin:10px 0 16px}
+.expl{display:none;background:#f8fafc;border-left:4px solid var(--vert);padding:10px 12px;border-radius:8px;font-size:.88rem;margin-top:12px;color:#334155}
+.expl.show{display:block}
+.badge{font-size:2.6rem;text-align:center;margin:6px 0}
+.rang{display:flex;justify-content:space-between;padding:9px 12px;border-radius:10px;margin-bottom:6px;font-size:.95rem}
+.rang.me{background:#dbeafe;font-weight:700}
+input[type=text]{width:100%;padding:13px;border:2px solid #cbd5e1;border-radius:12px;font-size:1rem;margin-bottom:12px}
+input[type=text]:focus{outline:none;border-color:var(--bleu)}
+.chaplist .btn{padding:11px 12px;font-size:.9rem;display:flex;justify-content:space-between;align-items:center}
+.chaplist .btn small{color:var(--gris);font-weight:400}
+.hidden{display:none}
+.timer{font-size:.8rem;color:var(--gris);text-align:right}
+footer{text-align:center;color:var(--gris);font-size:.78rem;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🎯 Quiz Bac Management</h1>
+  <p>Révision STMG • Première & Terminale • Bac 2026</p>
+</header>
+<div id="app"></div>
+<footer>Bonne chance pour le Bac ! 💪</footer>
+</div>
+
+<script>
+/* ============ BANQUE DE QUESTIONS ============
+Ajoutez/modifiez librement : {ch:"nom chapitre", niv:"P" ou "T", warn:true si notion "tombe souvent au Bac",
+q:"question", c:[choix...], a: index de la bonne réponse, ex:"explication"} */
+const QUESTIONS = [
+/* ---- PREMIERE : Ch1 Organisation ---- */
+{ch:"P1 · Organiser l'action collective",niv:"P",q:"Qu'est-ce qu'une organisation ?",c:["Un groupe de personnes qui agissent ensemble dans un cadre juridique pour un but commun","Toute entreprise qui fait du profit","Un bâtiment où travaillent des salariés"],a:0,ex:"Organisation = groupe de personnes + cadre juridique + but commun."},
+{ch:"P1 · Organiser l'action collective",niv:"P",q:"L'association loi 1901 appartient à quelle catégorie d'organisations ?",c:["Entreprise","Organisation publique","Organisation de la société civile"],a:2,ex:"Associations, syndicats, fondations et ONG = société civile."},
+{ch:"P1 · Organiser l'action collective",niv:"P",warn:true,q:"Parmi ces statuts, lequel est une organisation publique ?",c:["SARL","EPLE (lycée)","ONG","SAS"],a:1,ex:"État, commune, conseil départemental et EPLE sont des organisations publiques."},
+/* ---- P2 ---- */
+{ch:"P2 · Diversité des organisations",niv:"P",q:"Qu'est-ce qu'une finalité ?",c:["Le nom de l'organisation","La raison d'être d'une organisation","Son chiffre d'affaires annuel"],a:1,ex:"Finalité = raison d'être de l'organisation."},
+{ch:"P2 · Diversité des organisations",niv:"P",warn:true,q:"Quelles sont les trois finalités de l'entreprise privée ?",c:["Économique et financière, sociale, sociétale","Primaire, secondaire, tertiaire","Interne, externe, globale"],a:0,ex:"Profit et pérennité (économique), bien-être des salariés (sociale), impact société/environnement (sociétale). Les trois = RSE."},
+{ch:"P2 · Diversité des organisations",niv:"P",warn:true,q:"L'agriculture appartient à quel secteur d'activité ?",c:["Primaire","Secondaire","Tertiaire"],a:0,ex:"Primaire = exploitation des ressources naturelles. Secondaire = transformation. Tertiaire = services."},
+{ch:"P2 · Diversité des organisations",niv:"P",q:"La construction d'immeubles relève du secteur…",c:["Primaire","Secondaire","Tertiaire"],a:1,ex:"Secondaire = transformation des matières premières (industrie, construction)."},
+{ch:"P2 · Diversité des organisations",niv:"P",q:"Comment se financent principalement les organisations de la société civile ?",c:["Impôts et cotisations sociales","Cotisations, subventions, dons et legs","Ventes d'actions en bourse"],a:1,ex:"Société civile : cotisations, subventions, dons et legs, ventes."},
+{ch:"P2 · Diversité des organisations",niv:"P",q:"Un service non marchand est…",c:["Vendu à un prix qui couvre au moins son coût","Gratuit ou quasi gratuit pour l'usager","Interdit à la vente"],a:1,ex:"Marchand = prix couvre le coût ; non marchand = gratuit ou quasi gratuit."},
+/* ---- P3 ---- */
+{ch:"P3 · Le management",niv:"P",q:"Le management, c'est…",c:["La publicité de l'entreprise","Diriger une production collective en tenant compte des contraintes pour atteindre les objectifs","Le calcul des impôts"],a:1,ex:"Management = gouvernement de l'organisation, avec ses contraintes."},
+{ch:"P3 · Le management",niv:"P",warn:true,q:"Quelles sont les 4 fonctions du management ?",c:["Fixer les objectifs, organiser, animer/mobiliser, contrôler/évaluer","Acheter, produire, vendre, payer","Diagnostiquer, décider, déléguer, distribuer"],a:0,ex:"Les 4 fonctions : fixer les objectifs ; organiser le travail ; animer et mobiliser les équipes ; contrôler et évaluer."},
+{ch:"P3 · Le management",niv:"P",warn:true,q:"Le management stratégique concerne…",c:["Le court terme, décisions fréquentes et répétitives","Le long terme, décisions rares à enjeux importants","Uniquement les RH"],a:1,ex:"Stratégique : sommet, long terme, rare, risque élevé. Opérationnel : court terme, fréquent, risque limité."},
+/* ---- P4 ---- */
+{ch:"P4 · Changements d'environnement",niv:"P",q:"Qu'est-ce qu'une partie prenante ?",c:["Une personne qui prête de l'argent","Un groupe en lien avec l'organisation qui a des attentes envers elle","Un concurrent direct"],a:1,ex:"Parties prenantes : attentes + compromis du dirigeant."},
+{ch:"P4 · Changements d'environnement",niv:"P",warn:true,q:"Parmi celles-ci, laquelle est une partie prenante EXTERNE ?",c:["Les salariés","Les actionnaires","Les fournisseurs","Les syndicats"],a:2,ex:"Internes : dirigeants, salariés, actionnaires, syndicats. Externes : clients, fournisseurs, banques, État, concurrents…"},
+{ch:"P4 · Changements d'environnement",niv:"P",warn:true,q:"La RSE intègre des préoccupations…",c:["Sociales, sociétales et environnementales","Juridiques, fiscales et douanières","Sportives et culturelles"],a:0,ex:"RSE : sociale (salariés), sociétale (société), environnementale (pollution, CO2, déchets)."},
+{ch:"P4 · Changements d'environnement",niv:"P",q:"Qu'est-ce qu'un facteur de contingence ?",c:["Un élément qui influence le fonctionnement de l'organisation","Une taxe sur les bénéfices","Un type de contrat de travail"],a:0,ex:"Facteurs de contingence : internes (taille, âge, technologie, culture) ou externes (évolutions techno, éco, éco, légales…)."},
+/* ---- P5 ---- */
+{ch:"P5 · La stratégie",niv:"P",q:"La stratégie se définit comme un ensemble de décisions…",c:["À court terme et réversibles","À long terme qui engagent l'avenir de l'organisation","Uniquement commerciales"],a:1,ex:"Stratégie = long terme, engage l'avenir."},
+{ch:"P5 · La stratégie",niv:"P",q:"Que signifie l'outil PESTEL ?",c:["Politique, Économique, Socioculturel, Technologique, Environnemental, Légal","Prix, Étalage, Stock, Temps, Équipe, Logistique","Plan, Exécution, Suivi, Test, Évaluation, Lancement"],a:0,ex:"PESTEL analyse l'environnement de l'organisation."},
+{ch:"P5 · La stratégie",niv:"P",q:"Dans quel ordre se déroule la démarche stratégique ?",c:["Planification → Diagnostic → Objectifs","Diagnostic → Objectifs stratégiques → Planification","Objectifs → Diagnostic → Contrôle"],a:1,ex:"1. Diagnostic (SWOT) 2. Objectifs 3. Planification (plan d'actions)."},
+/* ---- P6 ---- */
+{ch:"P6 · Diagnostic stratégique",niv:"P",warn:true,q:"Dans le SWOT, les menaces sont issues…",c:["Du diagnostic interne","Du diagnostic externe","Du bilan comptable"],a:1,ex:"Interne : forces/faiblesses (« l'entreprise a… »). Externe : opportunités/menaces — jamais « l'entreprise a »."},
+{ch:"P6 · Diagnostic stratégique",niv:"P",q:"Qu'est-ce qu'une compétence distinctive ?",c:["Un savoir-faire rare, difficile à imiter et créateur de valeur","Une formation obligatoire","Une technique de vente"],a:0,ex:"Compétence distinctive = source de l'avantage concurrentiel."},
+{ch:"P6 · Diagnostic stratégique",niv:"P",warn:true,q:"Les facteurs clés de succès (FCS) sont…",c:["Les éléments qu'il faut maîtriser pour réussir sur un marché","Les objectifs à long terme","Les salaires des dirigeants"],a:0,ex:"FCS : prix, qualité, réseau de distribution… toutes les entreprises du marché doivent les posséder."},
+{ch:"P6 · Diagnostic stratégique",niv:"P",q:"Un avantage concurrentiel permet de…",c:["Payer moins d'impôts","Se distinguer durablement de ses concurrents","Supprimer la concurrence légalement"],a:1,ex:"Avantage concurrentiel : durable, par prix plus bas ou offre différente."},
+/* ---- P7 ---- */
+{ch:"P7 · Objectifs et indicateurs",niv:"P",q:"Un indicateur sert à…",c:["Mesurer la performance","Recruter des salariés","Fixer les salaires"],a:0,ex:"Indicateurs : quantitatifs (CA, parts de marché) ou qualitatifs (notoriété, satisfaction)."},
+{ch:"P7 · Objectifs et indicateurs",niv:"P",q:"« La notoriété de la marque » est un indicateur…",c:["Quantitatif","Qualitatif","Financier"],a:1,ex:"Qualitatif = image, notoriété, satisfaction. Quantitatif = chiffres (CA, parts de marché)."},
+{ch:"P7 · Objectifs et indicateurs",niv:"P",q:"Si l'objectif n'est pas atteint, l'entreprise prend…",c:["Des actions correctrices","De nouvelles finalités","Un nouvel avantage concurrentiel"],a:0,ex:"Objectif non atteint → actions correctrices."},
+/* ---- P8-11 ---- */
+{ch:"P8-11 · Options stratégiques",niv:"P",warn:true,q:"Un DAS (Domaine d'Activité Stratégique) possède…",c:["Son propre marché, ses propres concurrents et sa propre technologie","Un seul salarié","Une seule finalité sociale"],a:0,ex:"Ex. : Apple → ordinateurs, téléphones, musique en ligne = 3 DAS."},
+{ch:"P8-11 · Options stratégiques",niv:"P",warn:true,q:"Concentrer ses ressources sur un seul DAS, c'est la stratégie de…",c:["Diversification","Spécialisation","Focalisation internationale"],a:1,ex:"Spécialisation = un seul DAS (+ compétences, image de spécialiste ; − dépendance à un DAS)."},
+{ch:"P8-11 · Options stratégiques",niv:"P",warn:true,q:"Offrir un prix bas avec une petite marge compensée par de grandes quantités, c'est…",c:["La différenciation","La domination par les coûts","La diversification conglomérale"],a:1,ex:"Domination par les coûts : prix bas, gros volumes ; risque = guerre des prix, image bas de gamme."},
+{ch:"P8-11 · Options stratégiques",niv:"P",warn:true,q:"Se distinguer par la qualité, l'image de marque ou l'innovation, c'est…",c:["La domination par les coûts","La différenciation","La spécialisation"],a:1,ex:"Différenciation = se distinguer autrement que par le prix (R&D et communication coûteuses)."},
+{ch:"P8-11 · Options stratégiques",niv:"P",warn:true,q:"Se concentrer sur une cible étroite (niche), c'est…",c:["La focalisation","L'internationalisation","L'externalisation"],a:0,ex:"Focalisation : niche, avec coûts bas ou offre différenciée."},
+{ch:"P8-11 · Options stratégiques",niv:"P",warn:true,q:"Confier une activité à un partenaire qui respecte un cahier des charges, c'est…",c:["Internaliser","Externaliser","Fusionner"],a:1,ex:"Externalisation (faire faire) : + cœur de métier ; − dépendance, perte de savoir-faire."},
+{ch:"P8-11 · Options stratégiques",niv:"P",warn:true,q:"Racheter d'autres entreprises ou fusionner, c'est la croissance…",c:["Interne","Externe","Verticale descendante"],a:1,ex:"Croissance externe : rapide, nouvelles compétences ; coût élevé, choc des cultures."},
+{ch:"P8-11 · Options stratégiques",niv:"P",warn:true,q:"Un objectif de l'internationalisation est de…",c:["Conquérir de nouveaux marchés et développer le CA","Réduire les salaires de 50 %","Fermer tous les sites étrangers"],a:0,ex:"Internationalisation : nouveaux marchés, concurrence, coûts plus bas, avantage concurrentiel."},
+{ch:"P8-11 · Options stratégiques",niv:"P",q:"Un avantage d'un partenariat/alliance est…",c:["Le partage des coûts, des compétences et des risques","La fusion totale des deux entreprises","La suppression de la concurrence mondiale"],a:0,ex:"Alliance : entreprises indépendantes qui coopèrent ; − dépendance, fuite de savoir-faire."},
+/* ---- P12 ---- */
+{ch:"P12 · Stratégies publiques",niv:"P",warn:true,q:"Quels sont les 3 principes du service public ?",c:["Continuité, égalité, adaptabilité","Profit, croissance, qualité","Rigueur, rapidité, rentabilité"],a:0,ex:"Continuité (sans interruption), égalité (traité de la même façon), adaptabilité/mutabilité (évolue avec les besoins)."},
+{ch:"P12 · Stratégies publiques",niv:"P",q:"Confier la construction et l'entretien d'un lycée à un tiers, c'est un…",c:["Contrat de partenariat","Délégation de service public","Groupe de pression"],a:0,ex:"Contrat de partenariat = mission globale confiée à un tiers (ex. : construire et entretenir un lycée)."},
+{ch:"P12 · Stratégies publiques",niv:"P",q:"Un lobby (groupe de pression) sert à…",c:["Défendre des intérêts communs auprès des décideurs","Gérer les services publics","Payer les impôts des entreprises"],a:0,ex:"Groupe de pression : défend des intérêts communs auprès des décideurs."},
+/* ---- P13 ---- */
+{ch:"P13 · Société civile",niv:"P",q:"L'objet social d'une association, c'est…",c:["Son compte en banque","Les activités qui permettent de réaliser sa finalité","Le nom de son président"],a:1,ex:"Objet social : humanitaire, sport, santé, culture, insertion, environnement…"},
+{ch:"P13 · Société civile",niv:"P",q:"Pourquoi une association doit-elle être transparente ?",c:["Pour rassurer donateurs, bénévoles, pouvoirs publics et partenaires","Pour payer moins d'impôts","Pour attirer des actionnaires"],a:0,ex:"Transparence : comptes lisibles, objectifs affichés, fonctionnement démocratique."},
+{ch:"P13 · Société civile",niv:"P",q:"Pour compenser la baisse des subventions, une association peut…",c:["Ajouter une activité marchande","Interdire les dons","Supprimer les bénévoles"],a:0,ex:"Se développer : activité marchande (compenser les subventions) ou non marchande (mieux servir)."},
+/* ---- TERMINALE : T1 ---- */
+{ch:"T1 · Produits et besoins",niv:"T",q:"La veille commerciale consiste à…",c:["Surveiller et analyser le marché avec des outils numériques","Surveiller les salariés","Écouter la radio en open space"],a:0,ex:"Veille commerciale : offre, demande, distribution, via outils numériques."},
+{ch:"T1 · Produits et besoins",niv:"T",warn:true,q:"Une entreprise qui crée un besoin avec un produit nouveau (innovation de rupture) suit une approche…",c:["Réactive","Anticipatrice","Créative","Médiatrice"],a:2,ex:"Réactive = besoin exprimé ; anticipatrice = non exprimé ; créative = créé ; médiatrice = co-construit."},
+{ch:"T1 · Produits et besoins",niv:"T",warn:true,q:"Une entreprise qui implique le consommateur dans la création ou la vente suit une approche…",c:["Médiatrice","Réactive","Créative"],a:0,ex:"Médiatrice = co-construction avec le client."},
+{ch:"T1 · Produits et besoins",niv:"T",warn:true,q:"Quels sont les 4 P du marketing opérationnel ?",c:["Produit, Prix, Place (distribution), Promotion (communication)","Plan, Profit, Personnel, Publicité","Projet, Process, People, Performance"],a:0,ex:"4 P : produit, prix, place, promotion."},
+{ch:"T1 · Produits et besoins",niv:"T",warn:true,q:"Quels sont les 5 types d'innovation ?",c:["Produit, procédé, mode de production, débouchés, matières premières","Technologique, sociale, fiscale, juridique, humaine","Locale, nationale, européenne, mondiale, galactique"],a:0,ex:"Innovation = transformer une idée en produit/procédé nouveau ou amélioré. 5 types à connaître."},
+{ch:"T1 · Produits et besoins",niv:"T",q:"Dans le business model, la « proposition de valeur » décrit…",c:["La valeur créée pour les clients","Le montant des impôts","Le prix de l'action"],a:0,ex:"Business model : proposition de valeur, clients, canaux, revenus, ressources clés, coûts…"},
+{ch:"T1 · Produits et besoins",niv:"T",warn:true,q:"Valeur ajoutée = ?",c:["Production (CA HT) − consommations intermédiaires","CA − impôts","Bénéfice + salaires"],a:0,ex:"VA = production − consommations intermédiaires. Attention : la main-d'œuvre n'est PAS une consommation intermédiaire."},
+{ch:"T1 · Produits et besoins",niv:"T",warn:true,q:"CA = 120 000 € HT, consommations intermédiaires = 45 000 €. La VA est de…",c:["75 000 €","165 000 €","45 000 €"],a:0,ex:"VA = 120 000 − 45 000 = 75 000 €."},
+{ch:"T1 · Produits et besoins",niv:"T",q:"Un prix TTC de 240 € correspond à un prix HT (TVA 20 %) de…",c:["200 €","192 €","216 €"],a:0,ex:"Prix HT = TTC / 1,20 = 240 / 1,20 = 200 €."},
+{ch:"T1 · Produits et besoins",niv:"T",q:"L'absentéisme et le turnover sont des indicateurs de la performance…",c:["Économique et financière","Sociale","Environnementale"],a:1,ex:"Sociale : bien-être et efficacité des salariés (absentéisme, turnover, accidents, formation)."},
+{ch:"T1 · Produits et besoins",niv:"T",q:"Les émissions de CO2 mesurent la performance…",c:["Environnementale","Financière","Commerciale"],a:0,ex:"Environnementale : CO2, déchets recyclés, énergie consommée."},
+/* ---- T2 ---- */
+{ch:"T2 · Ressources pour produire",niv:"T",warn:true,q:"Lequel de ces éléments est une ressource INTANGIBLE ?",c:["Les machines","Un brevet","La trésorerie"],a:1,ex:"Tangibles : humaines, matérielles, financières. Intangibles : marque, brevets, savoir-faire, système d'information."},
+{ch:"T2 · Ressources pour produire",niv:"T",warn:true,q:"Financer l'entreprise avec les bénéfices conservés, c'est…",c:["L'autofinancement","Le crédit-bail","Le crowdfunding"],a:0,ex:"Autofinancement = ressources internes. Externe : augmentation de capital, emprunt, crédit-bail, crowdfunding, subvention."},
+{ch:"T2 · Ressources pour produire",niv:"T",warn:true,q:"La location d'un bien avec option d'achat s'appelle…",c:["Le crédit-bail","Le découvert","La subvention"],a:0,ex:"Crédit-bail : location avec option d'achat, souvent plus cher qu'un emprunt."},
+{ch:"T2 · Ressources pour produire",niv:"T",q:"Le financement par la foule via une plateforme numérique, c'est…",c:["Le crowdfunding","Le banking","Le leasing"],a:0,ex:"Crowdfunding = financement par la foule."},
+{ch:"T2 · Ressources pour produire",niv:"T",warn:true,q:"FRNG = ?",c:["Ressources stables − emplois stables","Actif circulant − passif circulant","CA − charges fixes"],a:0,ex:"FRNG = ressources stables − emplois stables. BFR = actif circulant − passif circulant. Trésorerie nette = FRNG − BFR."},
+{ch:"T2 · Ressources pour produire",niv:"T",warn:true,q:"FRNG = 50 000 € et BFR = 35 000 €. La trésorerie nette est…",c:["15 000 € (positive)","85 000 €","−15 000 €"],a:0,ex:"Trésorerie nette = FRNG − BFR = 50 000 − 35 000 = +15 000 €. Bonne santé financière."},
+{ch:"T2 · Ressources pour produire",niv:"T",q:"Un BFR négatif signifie que l'entreprise…",c:["Encaisse avant de payer","Paye ses fournisseurs avant d'être payée","N'a aucun client"],a:0,ex:"BFR − : encaissements avant paiements, pas de besoin à financer."},
+{ch:"T2 · Ressources pour produire",niv:"T",warn:true,q:"La GEPP (ex-GPEC) consiste à…",c:["Anticiper les besoins en personnel à court et moyen terme","Gérer les stocks","Calculer la TVA"],a:0,ex:"GEPP : quantitatif (recrutements, départs) et qualitatif (formations, mobilité, compétences)."},
+/* ---- T3 ---- */
+{ch:"T3 · Flexibilité et qualité",niv:"T",warn:true,q:"La haute couture et les voitures de luxe utilisent une production…",c:["À l'unité","En série","En continu"],a:0,ex:"À l'unité : produit unique, savoir-faire, délai long, prix élevé."},
+{ch:"T3 · Flexibilité et qualité",niv:"T",warn:true,q:"Produire après la commande du client, avec peu de stocks, c'est…",c:["Le flux poussé","Le flux tiré (flux tendus)","Le flux magique"],a:1,ex:"Flux tirés = juste-à-temps, produit après commande. Flux poussés = production selon ventes prévues puis stockage."},
+{ch:"T3 · Flexibilité et qualité",niv:"T",q:"Une spécificité de la production de services est…",c:["Impossible de stocker ; produit et consommé en même temps","Elle est toujours industrielle","Elle se stocke facilement"],a:0,ex:"Services : pas de stock, prestation personnalisée, le client peut participer."},
+{ch:"T3 · Flexibilité et qualité",niv:"T",q:"Dans la chaîne de valeur, la R&D est une activité…",c:["Principale","De soutien","D'approvisionnement"],a:1,ex:"Principales : logistique amont, production, logistique aval, commercialisation, services. Soutien : approvisionnements, R&D, GRH, infrastructure."},
+/* ---- T4 ---- */
+{ch:"T4 · Numérique et production",niv:"T",q:"Un PGI (ERP) permet…",c:["Une seule base de données pour tous les services, sans double saisie","D'imprimer des affiches","De payer les salaires uniquement"],a:0,ex:"PGI = logiciel unique qui relie tous les services."},
+{ch:"T4 · Numérique et production",niv:"T",q:"Le big data permet notamment à l'entreprise de…",c:["Mieux connaître les clients et prévoir","Réduire la masse salariale","Éviter la TVA"],a:0,ex:"Big data : données trop nombreuses pour les outils classiques → mieux connaître, prévoir."},
+{ch:"T4 · Numérique et production",niv:"T",q:"Un intérêt du cloud est…",c:["Accessible partout, moins de pertes","Il supprime tous les risques","Il est gratuit à vie"],a:0,ex:"Cloud : + accessible partout ; − pannes, cybersécurité."},
+/* ---- T5 ---- */
+{ch:"T5 · Contrôler les coûts",niv:"T",warn:true,q:"Les matières premières sont des charges…",c:["Fixes","Variables","Exceptionnelles"],a:0,ex:"Variables : changent avec les quantités. Fixes : loyer, salaires fixes."},
+{ch:"T5 · Contrôler les coûts",niv:"T",warn:true,q:"La marge sur coût variable (MCV) = ?",c:["CA − charges variables","CA − charges totales","Charges fixes − charges variables"],a:0,ex:"MCV = CA − CV. Résultat = MCV − CF. Seuil de rentabilité = CF / taux de MCV."},
+{ch:"T5 · Contrôler les coûts",niv:"T",warn:true,q:"CA = 200 000 €, charges variables = 120 000 €, taux de MCV = 40 %, CF = 60 000 €. Le seuil de rentabilité est…",c:["150 000 €","300 000 €","120 000 €"],a:0,ex:"SR = CF / taux de MCV = 60 000 / 0,40 = 150 000 € de CA."},
+{ch:"T5 · Contrôler les coûts",niv:"T",q:"Dans le cycle de vie, la phase où les ventes et profits sont au maximum, c'est…",c:["Le lancement","La maturité","Le déclin"],a:1,ex:"Lancement → croissance → maturité (max) → déclin."},
+/* ---- T6 ---- */
+{ch:"T6 · Fonctionnement cohérent",niv:"T",warn:true,q:"Le taylorisme et le fordisme correspondent à une organisation…",c:["Rigide, pouvoir centralisé, peu de délégation","Souple, décentralisée","Collaborative et agile"],a:0,ex:"Rigide (environnement stable) : taylorisme, fordisme. Souple (instable) : toyotisme, lean management."},
+{ch:"T6 · Fonctionnement cohérent",niv:"T",warn:true,q:"Les salariés se coordonnent entre eux par la discussion : c'est…",c:["L'ajustement mutuel (Mintzberg)","La supervision directe","La standardisation des résultats"],a:0,ex:"Mintzberg : ajustement mutuel, supervision directe, standardisation (procédés, résultats, qualifications, normes)."},
+{ch:"T6 · Fonctionnement cohérent",niv:"T",q:"Le toyotisme vise les « 5 zéros » : stock, défaut, panne, papier et…",c:["Délai","Salarié","Impôt"],a:0,ex:"5 zéros : stock, défaut, panne, papier, délai."},
+/* ---- T7 ---- */
+{ch:"T7 · Fédérer les acteurs",niv:"T",warn:true,q:"Un dirigeant qui consulte ses salariés avant de décider seul a un style…",c:["Autoritaire","Paternaliste","Consultatif","Participatif"],a:2,ex:"Likert : autoritaire (décide seul) → paternaliste (protège, décide seul) → consultatif (consulte, décide seul) → participatif (décide avec)."},
+{ch:"T7 · Fédérer les acteurs",niv:"T",warn:true,q:"La délégation et le travail collaboratif sont des indices d'un style…",c:["Participatif","Autoritaire","Paternaliste"],a:0,ex:"Participatif : confiance, délégation, autonomie, travail collaboratif."},
+{ch:"T7 · Fédérer les acteurs",niv:"T",warn:true,q:"La fierté du travail bien fait et le sens donné à l'action relèvent de la motivation…",c:["Extrinsèque","Intrinsèque","Salariale"],a:1,ex:"Intrinsèque = du travail lui-même (durable). Extrinsèque = récompenses extérieures (salaire, primes), moins durable."},
+{ch:"T7 · Fédérer les acteurs",niv:"T",warn:true,q:"Chez Maslow, quel besoin vient juste après la sécurité ?",c:["L'appartenance","L'accomplissement","L'estime"],a:0,ex:"Maslow : physiologiques → sécurité → appartenance → estime → accomplissement."},
+{ch:"T7 · Fédérer les acteurs",niv:"T",warn:true,q:"Chez Herzberg, seuls les facteurs… motivent durablement.",c:["D'hygiène (salaire, conditions de travail)","Moteurs (reconnaissance, responsabilité, intérêt du travail)","De pression"],a:1,ex:"Hygiène : évitent l'insatisfaction. Moteurs : motivation durable."},
+/* ---- T8 ---- */
+{ch:"T8 · Numérique et client",niv:"T",warn:true,q:"Une force qui empêche d'acheter (prix, peur, manque d'information) est…",c:["Un frein","Une motivation","Une attitude"],a:0,ex:"Comportement : besoin, motivation (pousse à acheter), frein (empêche), attitude (croyances, expériences)."},
+{ch:"T8 · Numérique et client",niv:"T",q:"Quel est le bon ordre du processus d'achat ?",c:["Besoin → recherche d'information → évaluation → décision → évaluation post-achat","Décision → besoin → achat → avis","Recherche → besoin → publicité → achat"],a:0,ex:"5 étapes : besoin, recherche d'info, évaluation des solutions, décision, évaluation après achat."},
+{ch:"T8 · Numérique et client",niv:"T",q:"Un objectif de la digitalisation (site web, fidélité, objets connectés) est…",c:["Mieux connaître le client et adapter l'offre","Augmenter les impôts","Supprimer les ventes en ligne"],a:0,ex:"Les outils numériques collectent des informations pour mieux connaître le client."},
+/* ---- T9 ---- */
+{ch:"T9 · Communication",niv:"T",warn:true,q:"La communication de la direction vers les salariés est…",c:["Descendante","Ascendante","Horizontale"],a:0,ex:"Interne : descendante (direction → salariés), ascendante (salariés → direction), horizontale (collègues)."},
+{ch:"T9 · Communication",niv:"T",warn:true,q:"Informer les actionnaires et les banques sur les résultats relève de la communication…",c:["Commerciale","Financière","Institutionnelle"],a:1,ex:"Externe : institutionnelle (image, marque employeur), commerciale (produits), financière (actionnaires, banques)."},
+{ch:"T9 · Communication",niv:"T",q:"Harmoniser la communication interne et externe avec un même message, c'est la communication…",c:["Globale","Descendante","Cachée"],a:0,ex:"Communication globale = interne + externe harmonisées."},
+/* ---- T10 ---- */
+{ch:"T10 · Éthique",niv:"T",warn:true,q:"L'éthique d'une organisation, c'est…",c:["L'ensemble des règles morales qu'elle se donne","Son bilan comptable","Sa stratégie de prix"],a:0,ex:"Éthique : règles morales qui donnent du sens. Solution concrète : la charte éthique."},
+{ch:"T10 · Éthique",niv:"T",q:"Les règles et devoirs propres à une profession (médecins, avocats) sont…",c:["La déontologie","Le mécénat","Le greenwashing"],a:0,ex:"Déontologie = règles propres à une profession."},
+{ch:"T10 · Éthique",niv:"T",q:"Financer des actions d'intérêt général sans contrepartie commerciale directe, c'est…",c:["Le mécénat","Le lobbying","La publicité"],a:0,ex:"Mécénat : financer du culturel ou de l'intérêt général, sans contrepartie."},
+/* ---- T11 ---- */
+{ch:"T11 · Changements sociétaux",niv:"T",warn:true,q:"Vendre l'usage d'un bien plutôt que le bien lui-même, c'est…",c:["L'économie de la fonctionnalité","La vente forcée","Le e-commerce"],a:0,ex:"Fonctionnalité : location de vélos, pneus au kilomètre, abonnement."},
+{ch:"T11 · Changements sociétaux",niv:"T",q:"BlaBlaCar et Airbnb illustrent…",c:["L'économie collaborative","L'économie dirigée","La consommation de masse"],a:0,ex:"Collaborative : partage entre particuliers via une plateforme. Plateformes d'intermédiation : Leboncoin. À la demande : Netflix."},
+{ch:"T11 · Changements sociétaux",niv:"T",q:"Le RGPD oblige l'entreprise à…",c:["Sécuriser les données personnelles et garantir droit d'accès et droit à l'oubli","Publier ses salaires","Supprimer Internet"],a:0,ex:"RGPD : sécurisation des données, délégué à la protection des données, droit d'accès et à l'oubli."},
+{ch:"T11 · Changements sociétaux",niv:"T",q:"Une technologie qui stocke et transmet des informations par blocs de façon sécurisée et transparente, c'est…",c:["La blockchain","Le big data","Le cloud"],a:0,ex:"Blockchain : blocs sécurisés et transparents."},
+/* ---- T12 ---- */
+{ch:"T12 · Écosystème",niv:"T",q:"Un cluster, c'est…",c:["Un réseau d'entreprises d'une même filière ancrées sur un même territoire","Un immeuble de bureaux","Un logiciel de gestion"],a:0,ex:"Cluster : s'unir pour conquérir des marchés inaccessibles seules."},
+{ch:"T12 · Écosystème",niv:"T",q:"L'attractivité d'un territoire repose notamment sur…",c:["Compétences disponibles, avantages fiscaux, infrastructures","Le nombre de parkings","La météo"],a:0,ex:"Attractivité : compétences, fiscalité, infrastructures, centres de recherche."},
+{ch:"T12 · Écosystème",niv:"T",q:"Un écosystème d'affaires regroupe des organisations qui…",c:["Interagissent, coopèrent ou se concurrencent sur un marché","Sont toutes des filiales de l'État","N'ont aucun lien"],a:0,ex:"Écosystème : profiter des compétences et ressources des autres."}
+];
+
+/* ============ MOTEUR DU QUIZ ============ */
+const app = document.getElementById("app");
+const POINTS = 10, BONUS_RAPIDE = 5, MALUS = 1;
+let etat = {mode:null, chap:null, pseudo:"", score:0, streak:0, idx:0, deck:[], t0:0, bonnes:0};
+
+function stocker(){ try{localStorage.setItem("quizStmg", JSON.stringify(classement()));}catch(e){} }
+function lireClassement(){ try{return JSON.parse(localStorage.getItem("quizStmg"))||[];}catch(e){return[];} }
+function classement(){ return lireClassement(); }
+function majClassement(pseudo, score){
+  let c = lireClassement();
+  const e = c.find(x=>x.pseudo===pseudo);
+  if(e){ if(score>e.score) e.score=score; e.parties=(e.parties||0)+1; }
+  else c.push({pseudo, score, parties:1});
+  c.sort((a,b)=>b.score-a.score);
+  try{localStorage.setItem("quizStmg", JSON.stringify(c));}catch(e){}
+}
+function chapitres(){
+  const m = new Map();
+  QUESTIONS.forEach(q=>{ if(!m.has(q.ch)) m.set(q.ch, []); m.get(q.ch).push(q); });
+  return m;
+}
+function badge(score, max){
+  const p = score/max;
+  if(p>=0.9) return ["🏆","Maître du Management !"];
+  if(p>=0.7) return ["🥇","Très bien, tu es prêt !"];
+  if(p>=0.5) return ["🥈","Bien, encore un effort !"];
+  if(p>=0.3) return ["🥉","Continue à réviser !"];
+  return ["💪","Courage, relis ta fiche !"];
+}
+function shuffle(a){ const r=[...a]; for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+function ecranAccueil(){
+  etat={mode:null,chap:null,pseudo:etat.pseudo||"",score:0,streak:0,idx:0,deck:[],bonnes:0};
+  let h = `<div class="card">
+    <h2>👋 Ton pseudo</h2>
+    <input type="text" id="pseudo" placeholder="Ex : Kevin_2ndeB" value="${etat.pseudo}" maxlength="20">
+    <button class="btn bleu" onclick="choisirPseudo('all')">🚀 Défi 10 questions (tout le programme)</button>
+    <h2 style="margin-top:14px">📚 Réviser un chapitre</h2>
+    <div class="chaplist">`;
+  chapitres().forEach((qs,ch)=>{
+    const warn = qs.filter(q=>q.warn).length;
+    h += `<button class="btn" onclick="choisirPseudo('ch',${JSON.stringify(ch).replace(/"/g,'&quot;')})">
+      ${ch.startsWith("P")?'<span class="tag p">P</span>':'<span class="tag t">T</span>'}
+      ${ch.slice(ch.indexOf("·")+2)} <small>${qs.length} questions${warn?" · ⚠ "+warn:""}</small></button>`;
+  });
+  h += `</div></div><div class="card"><h2>🏅 Classement (sur cet appareil)</h2>`;
+  const c = classement();
+  h += c.length ? c.slice(0,10).map((e,i)=>`<div class="rang${e.pseudo===etat.pseudo?' me':''}"><span>${i+1}. ${e.pseudo}</span><span>${e.score} pts</span></div>`).join("")
+       : `<p style="color:var(--gris);font-size:.9rem">Aucun score pour l'instant. Sois le premier !</p>`;
+  h += `</div>`;
+  app.innerHTML = h;
+}
+window.choisirPseudo=function(mode, chap){
+  const p = document.getElementById("pseudo").value.trim();
+  if(!p){ document.getElementById("pseudo").style.borderColor="var(--rouge)"; document.getElementById("pseudo").placeholder="⚠ Choisis un pseudo !"; return; }
+  etat.pseudo=p;
+  let deck = mode==='all' ? shuffle(QUESTIONS).slice(0,10) : shuffle(chapitres().get(chap));
+  etat.mode=mode; etat.chap=chap; etat.deck=deck; etat.idx=0; etat.score=0; etat.streak=0; etat.bonnes=0;
+  afficherQuestion();
+};
+function afficherQuestion(){
+  const q = etat.deck[etat.idx];
+  etat.t0 = Date.now();
+  const total = etat.deck.length;
+  app.innerHTML = `<div class="card">
+    <div class="scorebar"><span>Question ${etat.idx+1}/${total}</span><span class="streak">${etat.streak>=2?"🔥 x"+etat.streak:""}</span><span>${etat.score} pts</span></div>
+    <div class="prog"><div style="width:${(etat.idx/total)*100}%"></div></div>
+    <div><span class="tag ${q.niv==='P'?'p':'t'}">${q.niv==="P"?"Première":"Terminale"}</span>${q.warn?'<span class="tag warn">⚠ Tombe au Bac</span>':''}</div>
+    <p class="qtext">${q.q}</p>
+    <div id="reps">${q.c.map((c,i)=>`<button class="btn rep" onclick="repondre(${i})">${c}</button>`).join("")}</div>
+    <p class="timer" id="timer"></p>
+    <div class="expl" id="expl"></div>
+  </div>`;
+  const iv = setInterval(()=>{
+    const s = Math.round((Date.now()-etat.t0)/1000);
+    const el = document.getElementById("timer"); if(!el){clearInterval(iv);return;}
+    el.textContent = s<=5 ? "⏱ "+s+" s — bonus rapidité !" : "⏱ "+s+" s";
+  },500);
+}
+window.repondre=function(i){
+  const q = etat.deck[etat.idx];
+  const secondes = (Date.now()-etat.t0)/1000;
+  const ok = i===q.a;
+  let gagne = 0;
+  if(ok){ etat.streak++; etat.bonnes++; gagne = POINTS + (secondes<=5?BONUS_RAPIDE:0) + (etat.streak>=3?POINTS:0); etat.score+=gagne; }
+  else { etat.streak=0; etat.score=Math.max(0,etat.score-MALUS); }
+  document.querySelectorAll("#reps .btn").forEach((b,j)=>{ b.disabled=true; if(j===q.a)b.classList.add("correct"); else if(j===i)b.classList.add("faux"); });
+  const ex = document.getElementById("expl");
+  ex.innerHTML = `<b>${ok?`✅ +${gagne} points !`:"❌ Raté (−1 pt)"}</b> ${etat.streak>=3?" <span class='streak'>🔥 Série de "+etat.streak+" : bonus x2 !</span>":""}<br>${q.ex||""}`;
+  ex.classList.add("show");
+  const btn = document.createElement("button");
+  btn.className="btn bleu"; btn.style.marginTop="12px";
+  btn.textContent = etat.idx+1 < etat.deck.length ? "Question suivante →" : "Voir mon score 🎉";
+  btn.onclick = ()=>{ etat.idx++; etat.idx<etat.deck.length ? afficherQuestion() : ecranFin(); };
+  ex.after(btn);
+};
+function ecranFin(){
+  const max = etat.deck.length*(POINTS+BONUS_RAPIDE+POINTS);
+  const [emo,txt] = badge(etat.score, max);
+  majClassement(etat.pseudo, etat.score);
+  const c = classement();
+  const rang = c.findIndex(e=>e.pseudo===etat.pseudo)+1;
+  app.innerHTML = `<div class="card" style="text-align:center">
+    <p class="badge">${emo}</p>
+    <h2>${txt}</h2>
+    <p style="font-size:2rem;font-weight:800;color:var(--bleu);margin:8px 0">${etat.score} points</p>
+    <p style="color:var(--gris)">${etat.bonnes}/${etat.deck.length} bonnes réponses · Rang ${rang} du classement</p>
+    <button class="btn bleu" style="margin-top:16px" onclick="ecranAccueil()">🏠 Rejouer</button>
+    <button class="btn" onclick="partager()">📤 Partager mon score</button>
+  </div>
+  <div class="card"><h2>🏅 Classement</h2>
+    ${c.slice(0,10).map((e,i)=>`<div class="rang${e.pseudo===etat.pseudo?' me':''}"><span>${i+1}. ${e.pseudo}</span><span>${e.score} pts</span></div>`).join("")}
+  </div>`;
+}
+window.partager=function(){
+  const txt = `J'ai fait ${etat.score} points au Quiz Bac Management (STMG) ! ${badge(etat.score, etat.deck.length*(POINTS+BONUS_RAPIDE+POINTS))[0]} Tente de me battre !`;
+  if(navigator.share) navigator.share({title:"Quiz Bac Management", text:txt}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>alert("Score copié ! Colle-le dans le chat de la classe 😄"));
+};
+window.ecranAccueil=ecranAccueil;
+ecranAccueil();
+</script>
+</body>
+</html>
